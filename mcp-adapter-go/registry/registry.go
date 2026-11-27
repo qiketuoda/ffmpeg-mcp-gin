@@ -4,6 +4,7 @@ package registry
 
 import (
 	"fmt"
+	"net/http"
 
 	"github.com/mark3labs/mcp-go/server"
 
@@ -17,9 +18,19 @@ var (
 	mcpServer     *server.MCPServer
 )
 
-// Init 统一初始化：BackendClient → Tools/Resources/Prompts → MCPServer。
+// Init 远端模式：MCP 通过 HTTP 转发到独立部署的能力层（多进程 / 跨语言复用场景）。
 func Init(cfg *config.Config) error {
-	backendClient = backend.NewClient(cfg.BackendBaseURL)
+	return initWith(cfg, backend.NewClient(cfg.BackendBaseURL))
+}
+
+// InitLocal 单进程模式：注入能力层的 http.Handler，MCP 进程内直调，零网络跳转。
+// 用于 Gin 能力层与 MCP 内嵌到同一个云函数、同一个进程。
+func InitLocal(cfg *config.Config, h http.Handler) error {
+	return initWith(cfg, backend.NewLocalClient(h))
+}
+
+func initWith(cfg *config.Config, bc *backend.Client) error {
+	backendClient = bc
 
 	mcpServer = server.NewMCPServer(
 		"ffmpeg-mcp-go",

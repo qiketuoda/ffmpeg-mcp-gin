@@ -52,6 +52,11 @@ type Config struct {
 	ExecutorMode  string
 	QueueEndpoint string
 	QueueToken    string
+
+	// 内嵌 MCP：MCP_ENABLED=1 时把 MCP Streamable HTTP 挂到同一 Gin engine（单云函数单进程）
+	MCPEnabled bool
+	MCPFullTools bool
+	MCPPath    string
 }
 
 func Load() *Config {
@@ -94,6 +99,10 @@ func Load() *Config {
 		ExecutorMode:  envStr("EXECUTOR", "local"),
 		QueueEndpoint: envStr("QUEUE_ENDPOINT", ""),
 		QueueToken:    envStr("QUEUE_TOKEN", ""),
+
+		MCPEnabled:   envStr("MCP_ENABLED", "1") == "1",
+		MCPFullTools: envStr("MCP_FULL_TOOLS", "0") == "1",
+		MCPPath:      envStr("MCP_PATH", "/mcp"),
 	}
 }
 

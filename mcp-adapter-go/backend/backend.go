@@ -8,14 +8,16 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 	"time"
 )
 
 type Client struct {
-	base string
-	hc   *http.Client
+	base  string
+	hc    *http.Client
+	local http.Handler // 非 nil 时走进程内直调（单云函数同进程），不再发网络请求
 }
 
 func NewClient(base string) *Client {
@@ -23,6 +25,12 @@ func NewClient(base string) *Client {
 		base: strings.TrimRight(base, "/"),
 		hc:   &http.Client{Timeout: 120 * time.Second},
 	}
+}
+
+// NewLocalClient 进程内直调客户端：把能力层的 http.Handler（Gin engine / FastAPI ASGI 网关）
+// 直接作为 backend，MCP 调用不再经过网络。用于单云函数、单进程部署。
+func NewLocalClient(h http.Handler) *Client {
+	return &Client{local: h, hc: &http.Client{Timeout: 120 * time.Second}}
 }
 
 func (c *Client) do(method, path string, body interface{}, query map[string]string) ([]byte, error) {
@@ -49,9 +57,17 @@ func (c *Client) do(method, path string, body interface{}, query map[string]stri
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
-	resp, err := c.hc.Do(req)
-	if err != nil {
-		return nil, err
+	var resp *http.Response
+	if c.local != nil {
+		// 进程内直调：不经网络，直接把请求交给能力层 handler。
+		rec := httptest.NewRecorder()
+		c.local.ServeHTTP(rec, req)
+		resp = rec.Result()
+	} else {
+		resp, err = c.hc.Do(req)
+		if err != nil {
+			return nil, err
+		}
 	}
 	defer resp.Body.Close()
 	data, err := io.ReadAll(resp.Body)
