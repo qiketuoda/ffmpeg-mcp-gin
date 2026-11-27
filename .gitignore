@@ -1,0 +1,33 @@
+# Go 构建产物
+gin-service/vendor/
+gin-service/bin/
+mcp-adapter-go/bin/
+*.exe
+*.dll
+*.so
+*.dylib
+
+# 运行时数据 / 产物
+gin-service/data/
+gin-service/outputs/
+gin-service/temp/
+*.mp4
+*.mkv
+*.mov
+*.webm
+*.mp3
+*.wav
+*.srt
+*.ass
+*.log
+
+# 环境与密钥
+.env
+.env.*
+!.env.example
+configs/jwt/*.json
+
+# 编辑器 / 系统
+.idea/
+.vscode/
+.DS_Store
